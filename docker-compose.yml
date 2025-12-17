@@ -1,0 +1,63 @@
+version: '3.9'
+
+services:
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    depends_on:
+      - user_service
+      - product_service
+    restart: always
+
+  user_service:
+    build:
+      context: ./user_service
+      dockerfile: Dockerfile
+    env_file:
+      - ./user_service/.env
+    ports:
+      - "8000:8000"
+    restart: always
+
+  product_service:
+    build:
+      context: ./product_service
+      dockerfile: Dockerfile
+    env_file:
+      - ./product_service/.env
+    ports:
+      - "8001:8000"
+    restart: always
+
+  temporal_worker:
+    build:
+      context: ./temporal_worker
+      dockerfile: Dockerfile
+    depends_on:
+      - temporal
+    restart: always
+
+  temporal:
+    image: temporalio/auto-setup:1.21.3
+    environment:
+      - DB=sqlite
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development.yaml
+    ports:
+      - "7233:7233"
+    volumes:
+      - temporal_data:/temporal
+
+  temporal-ui:
+    image: temporalio/ui:2.18.0
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+    ports:
+      - "8080:8080"
+    depends_on:
+      - temporal
+
+volumes:
+  temporal_data:
